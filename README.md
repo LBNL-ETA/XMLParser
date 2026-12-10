@@ -38,21 +38,29 @@ xmlParser has no external dependencies, so a developer's loop is just configure 
 
 ### Presets
 
-`CMakePresets.json` ships four visible configure presets, plus two hidden inheritance bases:
+`CMakePresets.json` ships two configure presets. Debug or Release is chosen when building (build, test and workflow presets `<name>-debug` / `<name>-release`), not when configuring:
 
 | Preset | When to use it |
 |---|---|
-| `default-debug` / `default-release` | Standard configure on any platform. Picks the system default compiler (MSVC on Windows, system `cc`/`c++` on Linux/macOS). |
-| `local-debug` / `local-release` | Same as `default-*` today (xmlParser has no `FetchContent` deps yet). Kept in the structure so personal compiler presets can `inherits: "local"` and the file stays forward-compatible if a dep is ever added. |
+| `default` | Standard configure on any platform. Picks the system default compiler (MSVC on Windows, system `cc`/`c++` on Linux/macOS). |
+| `local` | Same as `default` today (xmlParser has no `FetchContent` deps yet). Kept in the structure so personal compiler presets can `inherits: "local"` and the file stays forward-compatible if a dep is ever added. |
 
 Examples:
 
 ```
-cmake --preset default-release
-cmake --build build/default-release --parallel
+cmake --preset default
+cmake --build --preset default-release
 ```
 
-Each preset writes into its own subdirectory under `build/` so Debug and Release artifacts don't clobber each other.
+All three steps in one command, with the workflow preset of the same name:
+
+```
+cmake --workflow --preset default-release
+```
+
+Choosing Debug or Release at build time needs a multi-configuration generator, which is the default on Windows (Visual Studio). The default on Linux and macOS (Makefiles) fixes the build type at configure time: there the presets build Release, also the `-debug` ones. For a Debug build on those platforms, configure with `cmake --preset default -DCMAKE_BUILD_TYPE=Debug`.
+
+Each configure preset has its own subdirectory under `build/` (`build/default`, `build/local`), which holds both Debug and Release.
 
 #### Per-machine compiler presets (`CMakeUserPresets.json`)
 
@@ -93,7 +101,7 @@ A few things going on in that one preset:
 
 Add as many of those blocks as you have toolchains you want explicit presets for (one per compiler × build type). Each gets its own `binaryDir` so Debug and Release artifacts don't clobber each other.
 
-Alternative if you don't want a personal preset at all: set `CC` and `CXX` environment variables in your shell rc (`~/.bashrc`, PowerShell profile) before invoking `cmake --preset default-release`. CMake picks them up.
+Alternative if you don't want a personal preset at all: set `CC` and `CXX` environment variables in your shell rc (`~/.bashrc`, PowerShell profile) before invoking `cmake --preset default`. CMake picks them up.
 
 ### Manual configure (without presets)
 
